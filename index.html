@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1976D2">
+    <meta name="description" content="Приложение для управления музыкальным репертуаром артистов">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Репертуар">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Репертуар Артиста</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1976D2;
+            --primary-dark: #1565C0;
+            --primary-light: #BBDEFB;
+            --secondary: #9C27B0;
+            --background: #F5F5F5;
+            --surface: #FFFFFF;
+            --error: #B00020;
+            --on-primary: #FFFFFF;
+            --on-surface: #000000;
+            --on-background: #000000;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --divider: rgba(0, 0, 0, 0.12);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primary: #90CAF9;
+                --primary-dark: #42A5F5;
+                --primary-light: #1565C0;
+                --secondary: #CE93D8;
+                --background: #121212;
+                --surface: #1E1E1E;
+                --error: #CF6679;
+                --on-primary: #000000;
+                --on-surface: #FFFFFF;
+                --on-background: #FFFFFF;
+                --shadow: rgba(0, 0, 0, 0.3);
+                --divider: rgba(255, 255, 255, 0.12);
+            }
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--background);
+            color: var(--on-background);
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-container {
+            max-width: 800px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: var(--primary);
+            color: var(--on-primary);
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        /* Statistics Card */
+        .stats-card {
+            background: var(--surface);
+            margin: 16px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+            text-align: center;
+        }
+
+        .stats-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .stats-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stats-label {
+            font-size: 14px;
+            color: var(--on-surface);
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        /* Song List */
+        .song-list {
+            flex: 1;
+            padding: 0 16px 100px 16px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            opacity: 0.3;
+            margin-bottom: 16px;
+        }
+
+        .empty-title {
+            font-size: 20px;
+            margin-bottom: 8px;
+            opacity: 0.6;
+        }
+
+        .empty-text {
+            font-size: 14px;
+            opacity: 0.5;
+        }
+
+        /* Song Card */
+        .song-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .song-card:active {
+            transform: scale(0.98);
+            box-shadow: 0 1px 2px var(--shadow);
+        }
+
+        .song-icon {
+            font-size: 40px;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .song-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .song-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .song-artist {
+            font-size: 14px;
+            color: var(--on-surface);
+            opacity: 0.7;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .song-meta {
+            font-size: 12px;
+            color: var(--on-surface);
+            opacity: 0.5;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--error);
+            font-size: 24px;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:active {
+            background: rgba(176, 0, 32, 0.1);
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: var(--on-primary);
+            border: none;
+            font-size: 24px;
+            box-shadow: 0 4px 8px var(--shadow);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            z-index: 50;
+        }
+
+        .fab:active {
+            transform: scale(0.9);
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 16px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 16px var(--shadow);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            color: var(--on-surface);
+            transition: background 0.2s;
+        }
+
+        .icon-btn:active {
+            background: var(--divider);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--on-surface);
+            opacity: 0.7;
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--divider);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--surface);
+            color: var(--on-surface);
+            font-family: inherit;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+
+        .btn-text {
+            background: transparent;
+            color: var(--primary);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        /* Detail View */
+        .detail-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--divider);
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            width: 120px;
+            flex-shrink: 0;
+        }
+
+        .detail-value {
+            flex: 1;
+            opacity: 0.8;
+        }
+
+        .detail-notes {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--divider);
+        }
+
+        .detail-notes-label {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        /* Install Banner */
+        .install-banner {
+            background: var(--primary);
+            color: var(--on-primary);
+            padding: 16px;
+            display: none;
+            align-items: center;
+            gap: 16px;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            box-shadow: 0 -2px 8px var(--shadow);
+            z-index: 150;
+        }
+
+        .install-banner.show {
+            display: flex;
+        }
+
+        .install-text {
+            flex: 1;
+        }
+
+        .install-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .install-desc {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 600px) {
+            .modal {
+                padding: 20px;
+            }
+
+            .fab {
+                bottom: 16px;
+                right: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>🎵 Мой Репертуар</h1>
+        </header>
+
+        <div class="stats-card">
+            <div class="stats-icon">🎼</div>
+            <div class="stats-value" id="songsCount">0</div>
+            <div class="stats-label">Всего песен</div>
+        </div>
+
+        <div class="song-list" id="songList">
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">🎵</div>
+                <div class="empty-title">Репертуар пуст</div>
+                <div class="empty-text">Нажмите + чтобы добавить песню</div>
+            </div>
+        </div>
+
+        <button class="fab" id="addBtn" aria-label="Добавить песню">+</button>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Добавить песню</h2>
+                <button class="icon-btn" id="closeEditBtn">×</button>
+            </div>
+            <form id="songForm">
+                <div class="form-group">
+                    <label class="form-label" for="titleInput">Название *</label>
+                    <input type="text" class="form-input" id="titleInput" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="artistInput">Исполнитель *</label>
+                    <input type="text" class="form-input" id="artistInput" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="durationInput">Длительность (мин)</label>
+                    <input type="text" class="form-input" id="durationInput" placeholder="3.5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="keyInput">Тональность</label>
+                    <input type="text" class="form-input" id="keyInput" placeholder="C, Am, G">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="notesInput">Заметки</label>
+                    <textarea class="form-textarea" id="notesInput"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-text" id="cancelEditBtn">Отмена</button>
+                    <button type="submit" class="btn btn-primary" id="saveBtn">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Информация о песне</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="icon-btn" id="editDetailBtn">✏️</button>
+                    <button class="icon-btn" id="closeDetailBtn">×</button>
+                </div>
+            </div>
+            <div id="detailContent"></div>
+            <div class="modal-actions">
+                <button class="btn btn-text" id="closeDetailBtn2">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Удалить песню?</h2>
+                <button class="icon-btn" id="closeDeleteBtn">×</button>
+            </div>
+            <p id="deleteMessage"></p>
+            <div class="modal-actions">
+                <button class="btn btn-text" id="cancelDeleteBtn">Отмена</button>
+                <button class="btn btn-primary" id="confirmDeleteBtn" style="background: var(--error);">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <div class="install-text">
+            <div class="install-title">Установить приложение</div>
+            <div class="install-desc">Добавьте на главный экран для быстрого доступа</div>
+        </div>
+        <button class="btn btn-primary" id="installBtn">Установить</button>
+        <button class="icon-btn" id="closeInstallBtn">×</button>
+    </div>
+
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('Service Worker зарегистрирован', reg))
+                .catch(err => console.log('Ошибка Service Worker', err));
+        }
+
+        // App State
+        let songs = [];
+        let currentSongId = null;
+        let editMode = false;
+        let deferredPrompt;
+
+        // Load songs from localStorage
+        function loadSongs() {
+            const stored = localStorage.getItem('repertoire_songs');
+            if (stored) {
+                songs = JSON.parse(stored);
+            } else {
+                // Add sample songs
+                songs = [
+                    {
+                        id: Date.now() + '-1',
+                        title: 'Doina Moldoveneasca',
+                        artist: 'Traditional',
+                        duration: '4',
+                        key: 'Am',
+                        notes: 'Популярная на свадьбах',
+                        dateAdded: Date.now()
+                    },
+                    {
+                        id: Date.now() + '-2',
+                        title: 'Hora',
+                        artist: 'Folk',
+                        duration: '3',
+                        key: 'G',
+                        notes: '',
+                        dateAdded: Date.now()
+                    },
+                    {
+                        id: Date.now() + '-3',
+                        title: 'Sarba',
+                        artist: 'Folk',
+                        duration: '5',
+                        key: 'D',
+                        notes: '',
+                        dateAdded: Date.now()
+                    }
+                ];
+                saveSongs();
+            }
+            renderSongs();
+        }
+
+        // Save songs to localStorage
+        function saveSongs() {
+            localStorage.setItem('repertoire_songs', JSON.stringify(songs));
+        }
+
+        // Render songs list
+        function renderSongs() {
+            const songList = document.getElementById('songList');
+            const emptyState = document.getElementById('emptyState');
+            const songsCount = document.getElementById('songsCount');
+
+            songsCount.textContent = songs.length;
+
+            if (songs.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            songList.innerHTML = '';
+
+            songs.forEach(song => {
+                const card = document.createElement('div');
+                card.className = 'song-card';
+                
+                const meta = [];
+                if (song.duration) meta.push(`⏱ ${song.duration} мин`);
+                if (song.key) meta.push(`Тон: ${song.key}`);
+                const metaText = meta.join(' • ');
+
+                card.innerHTML = `
+                    <div class="song-icon">🎵</div>
+                    <div class="song-info">
+                        <div class="song-title">${escapeHtml(song.title)}</div>
+                        <div class="song-artist">${escapeHtml(song.artist)}</div>
+                        ${metaText ? `<div class="song-meta">${escapeHtml(metaText)}</div>` : ''}
+                    </div>
+                    <button class="delete-btn" data-id="${song.id}">🗑️</button>
+                `;
+
+                card.querySelector('.song-info').addEventListener('click', () => showDetail(song.id));
+                card.querySelector('.delete-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showDeleteConfirm(song.id);
+                });
+
+                songList.appendChild(card);
+            });
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Show add/edit modal
+        function showEditModal(songId = null) {
+            editMode = !!songId;
+            currentSongId = songId;
+
+            const modal = document.getElementById('editModal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('songForm');
+
+            title.textContent = editMode ? 'Редактировать песню' : 'Добавить песню';
+
+            if (editMode) {
+                const song = songs.find(s => s.id === songId);
+                document.getElementById('titleInput').value = song.title;
+                document.getElementById('artistInput').value = song.artist;
+                document.getElementById('durationInput').value = song.duration || '';
+                document.getElementById('keyInput').value = song.key || '';
+                document.getElementById('notesInput').value = song.notes || '';
+            } else {
+                form.reset();
+            }
+
+            modal.classList.add('active');
+        }
+
+        // Hide edit modal
+        function hideEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        // Show detail modal
+        function showDetail(songId) {
+            const song = songs.find(s => s.id === songId);
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('detailContent');
+
+            let html = `
+                <div class="detail-row">
+                    <div class="detail-label">Название:</div>
+                    <div class="detail-value">${escapeHtml(song.title)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Исполнитель:</div>
+                    <div class="detail-value">${escapeHtml(song.artist)}</div>
+                </div>
+            `;
+
+            if (song.duration) {
+                html += `
+                    <div class="detail-row">
+                        <div class="detail-label">Длительность:</div>
+                        <div class="detail-value">${escapeHtml(song.duration)} мин</div>
+                    </div>
+                `;
+            }
+
+            if (song.key) {
+                html += `
+                    <div class="detail-row">
+                        <div class="detail-label">Тональность:</div>
+                        <div class="detail-value">${escapeHtml(song.key)}</div>
+                    </div>
+                `;
+            }
+
+            if (song.notes) {
+                html += `
+                    <div class="detail-notes">
+                        <div class="detail-notes-label">Заметки:</div>
+                        <div class="detail-value">${escapeHtml(song.notes)}</div>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = html;
+            currentSongId = songId;
+            modal.classList.add('active');
+        }
+
+        // Hide detail modal
+        function hideDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        // Show delete confirmation
+        function showDeleteConfirm(songId) {
+            const song = songs.find(s => s.id === songId);
+            document.getElementById('deleteMessage').textContent = 
+                `Вы уверены, что хотите удалить "${song.title}"?`;
+            currentSongId = songId;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        // Hide delete modal
+        function hideDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        // Save song
+        function saveSong(e) {
+            e.preventDefault();
+
+            const title = document.getElementById('titleInput').value.trim();
+            const artist = document.getElementById('artistInput').value.trim();
+            const duration = document.getElementById('durationInput').value.trim();
+            const key = document.getElementById('keyInput').value.trim();
+            const notes = document.getElementById('notesInput').value.trim();
+
+            if (!title || !artist) return;
+
+            if (editMode) {
+                const song = songs.find(s => s.id === currentSongId);
+                song.title = title;
+                song.artist = artist;
+                song.duration = duration || null;
+                song.key = key || null;
+                song.notes = notes || null;
+            } else {
+                songs.unshift({
+                    id: Date.now().toString(),
+                    title,
+                    artist,
+                    duration: duration || null,
+                    key: key || null,
+                    notes: notes || null,
+                    dateAdded: Date.now()
+                });
+            }
+
+            saveSongs();
+            renderSongs();
+            hideEditModal();
+        }
+
+        // Delete song
+        function deleteSong() {
+            songs = songs.filter(s => s.id !== currentSongId);
+            saveSongs();
+            renderSongs();
+            hideDeleteModal();
+        }
+
+        // Event Listeners
+        document.getElementById('addBtn').addEventListener('click', () => showEditModal());
+        document.getElementById('closeEditBtn').addEventListener('click', hideEditModal);
+        document.getElementById('cancelEditBtn').addEventListener('click', hideEditModal);
+        document.getElementById('songForm').addEventListener('submit', saveSong);
+
+        document.getElementById('editDetailBtn').addEventListener('click', () => {
+            hideDetailModal();
+            showEditModal(currentSongId);
+        });
+        document.getElementById('closeDetailBtn').addEventListener('click', hideDetailModal);
+        document.getElementById('closeDetailBtn2').addEventListener('click', hideDetailModal);
+
+        document.getElementById('closeDeleteBtn').addEventListener('click', hideDeleteModal);
+        document.getElementById('cancelDeleteBtn').addEventListener('click', hideDeleteModal);
+        document.getElementById('confirmDeleteBtn').addEventListener('click', deleteSong);
+
+        // Close modals on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+
+        // PWA Install
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').classList.add('show');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`User response: ${outcome}`);
+            deferredPrompt = null;
+            document.getElementById('installBanner').classList.remove('show');
+        });
+
+        document.getElementById('closeInstallBtn').addEventListener('click', () => {
+            document.getElementById('installBanner').classList.remove('show');
+        });
+
+        // Initialize
+        loadSongs();
+    </script>
+</body>
+</html>
